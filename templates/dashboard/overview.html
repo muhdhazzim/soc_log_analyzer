@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Security Overview{% endblock %}
+{% block content %}
+<h2>Security Overview</h2>
+{% for a in latest_alerts %}
+<div class="alert error">{{ a.message }} <a href="{% url 'dashboard:analysis_detail' a.submission_id %}">View report</a></div>
+{% endfor %}
+<div class="kpis">
+  <div class="kpi"><span>{{ kpis.total_entries }}</span>Total entries</div>
+  <div class="kpi"><span>{{ kpis.flagged_entries }}</span>Flagged entries</div>
+  <div class="kpi crit"><span>{{ kpis.critical }}</span>Critical findings</div>
+  <div class="kpi high"><span>{{ kpis.high }}</span>High findings</div>
+  <div class="kpi"><span>{{ kpis.malformed }}</span>Malformed entries</div>
+  <div class="kpi"><span>{{ kpis.current_shift_submissions }}</span>Submissions: current shift ({{ kpis.current_shift_name }})</div>
+</div>
+<div class="charts">
+  <section class="card wide"><h3>Threats over time</h3><div class="chart-wrapper"><canvas id="chart-time"></canvas></div></section>
+  <section class="card"><h3>Threats by OWASP category</h3><div class="chart-wrapper"><canvas id="chart-categories"></canvas></div></section>
+  <section class="card"><h3>Severity distribution</h3><div class="chart-wrapper"><canvas id="chart-severity"></canvas></div></section>
+  <section class="card"><h3>Top attacking IPs</h3><div class="chart-wrapper"><canvas id="chart-ips"></canvas></div></section>
+  <section class="card"><h3>Submissions per shift</h3><div class="chart-wrapper"><canvas id="chart-shifts"></canvas></div></section>
+</div>
+{{ chart_data|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chart.umd.js' %}"></script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

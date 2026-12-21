@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Shift settings{% endblock %}
+{% block content %}
+<h2>Shift deadline settings</h2>
+<form method="post">{% csrf_token %}
+  {{ formset.management_form }}
+  <table>
+    <tr><th>Shift</th><th>Deadline window (min after end)</th><th>Warnings (min before, comma list)</th><th>Extension length (min)</th></tr>
+    {% for name, f in rows %}
+    <tr>
+      <td>{{ name }}{{ f.id }}</td>
+      <td>{{ f.deadline_window_minutes }}{{ f.deadline_window_minutes.errors }}</td>
+      <td>{{ f.warning_minutes }}{{ f.warning_minutes.errors }}</td>
+      <td>{{ f.extension_minutes }}{{ f.extension_minutes.errors }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <button type="submit">Save</button>
+</form>
+{% endblock %}

@@ -1,0 +1,15 @@
+# Example systemd unit: /etc/systemd/system/soc-analyzer.service
+[Unit]
+Description=SOC Log Analyzer (Gunicorn)
+After=network.target postgresql.service
+
+[Service]
+User=socapp
+Group=socapp
+WorkingDirectory=/srv/soc-analyzer
+EnvironmentFile=/srv/soc-analyzer/.env
+ExecStart=/srv/soc-analyzer/venv/bin/gunicorn -c deploy/gunicorn.conf.py config.wsgi
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

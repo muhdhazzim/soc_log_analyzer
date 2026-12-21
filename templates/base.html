@@ -1,0 +1,50 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SOC Log Analyzer{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=3">
+</head>
+<body>
+{% if user.is_authenticated %}
+<div class="layout">
+  <nav class="sidebar">
+    <h1>SOC Log Analyzer</h1>
+    <a href="{% url 'dashboard:overview' %}">Dashboard</a>
+    {% if user.role == 'analyst' %}
+    <a href="{% url 'shifts:status' %}">Upload{% if deadline_badge_count %} <span class="badge">{{ deadline_badge_count }}</span>{% endif %}</a>
+    {% endif %}
+    <a href="{% url 'dashboard:entries' %}">Log Entries</a>
+    <a href="{% url 'dashboard:analysis_list' %}">Analysis Summary</a>
+    <a href="{% url 'dashboard:notifications' %}">Notifications{% if unread_notifications %} <span class="badge">{{ unread_notifications }}</span>{% endif %}</a>
+    {% if user.role == 'admin' %}
+    <div class="nav-heading">Administration</div>
+    <a href="{% url 'dashboard:users' %}">User Accounts</a>
+    <a href="{% url 'shifts:settings' %}">Shift Settings</a>
+    <a href="{% url 'shifts:extensions' %}">Extension Requests</a>
+    <a href="{% url 'dashboard:audit' %}">Audit Trail</a>
+    <a href="{% url 'dashboard:alerts' %}">Alert Configuration</a>
+    {% endif %}
+    <div class="nav-user">{{ user.get_username }} ({{ user.get_role_display }})</div>
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
+  </nav>
+  <main class="content">
+    {% for w in deadline_warnings %}
+    <div class="alert {% if w.warning_level == 'urgent' %}error{% else %}warn{% endif %}">
+      Deadline approaching: {{ w.name }} shift log ({{ w.shift_date|date:"Y-m-d" }}) is due by {{ w.effective_deadline|date:"H:i" }}.
+    </div>
+    {% endfor %}
+    {% for m in messages %}<div class="alert {{ m.tags }}">{{ m }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+<main class="auth-box">
+  {% for m in messages %}<div class="alert">{{ m }}</div>{% endfor %}
+  {% block auth %}{% endblock %}
+</main>
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

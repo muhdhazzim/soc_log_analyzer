@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Log Entries{% endblock %}
+{% block content %}
+<h2>Flagged log entries</h2>
+<form method="get" class="filters">
+  <label>Shift {{ form.shift }}</label>
+  <label>Shift date from {{ form.date_from }}</label>
+  <label>to {{ form.date_to }}</label>
+  <label>OWASP category {{ form.category }}</label>
+  <label>Severity {{ form.severity }}</label>
+  <label>IP {{ form.ip }}</label>
+  <label>Search {{ form.q }}</label>
+  <button type="submit">Filter</button>
+  <a href="{% url 'dashboard:entries' %}">Reset</a>
+</form>
+{% if form.errors %}<div class="alert error">Some filters were invalid and ignored.</div>{% endif %}
+<p class="muted">{{ page.paginator.count }} finding(s).</p>
+<table>
+  <tr>
+    <th><a href="?{{ sort_links.time }}">Time</a></th>
+    <th><a href="?{{ sort_links.shift }}">Shift</a></th>
+    <th><a href="?{{ sort_links.ip }}">IP</a></th>
+    <th><a href="?{{ sort_links.category }}">OWASP</a></th>
+    <th><a href="?{{ sort_links.rule }}">Rule</a></th>
+    <th><a href="?{{ sort_links.severity }}">Severity</a></th>
+    <th><a href="?{{ sort_links.line }}">Line</a></th>
+    <th>Evidence</th><th></th>
+  </tr>
+  {% for f in page %}
+  <tr>
+    <td>{{ f.timestamp|date:"Y-m-d H:i:s"|default:"-" }}</td>
+    <td>{{ f.submission.shift_code }} {{ f.submission.shift_date|date:"Y-m-d" }}</td>
+    <td>{{ f.ip|default:"-" }}</td>
+    <td>{{ f.owasp_category }}</td>
+    <td>{{ f.rule_id }}</td>
+    <td><span class="sev sev-{{ f.severity|lower }}">{{ f.severity }}</span></td>
+    <td>{{ f.line_number }}</td>
+    <td class="evidence"><code>{{ f.evidence|truncatechars:80 }}</code></td>
+    <td><a href="{% url 'dashboard:finding_detail' f.pk %}">Details</a></td>
+  </tr>
+  {% empty %}<tr><td colspan="9">No findings match.</td></tr>{% endfor %}
+</table>
+{% include "dashboard/_pager.html" %}
+{% endblock %}

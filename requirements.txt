@@ -1,0 +1,5 @@
+Django>=5.0,<5.3
+psycopg[binary]>=3.1
+bcrypt>=4.1
+gunicorn>=21.2; sys_platform != 'win32'
+python-dotenv>=1.0

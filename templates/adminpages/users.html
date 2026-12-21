@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}User accounts{% endblock %}
+{% block content %}
+<h2>User accounts</h2>
+<p><a href="{% url 'dashboard:user_create' %}">+ New user</a></p>
+<table>
+  <tr><th>Username</th><th>Employee ID</th><th>Email</th><th>Role</th><th>Status</th><th>Last login</th><th></th></tr>
+  {% for u in users %}
+  <tr><td>{{ u.username }}</td><td>{{ u.employee_id }}</td><td>{{ u.email }}</td><td>{{ u.get_role_display }}</td>
+      <td>{% if u.is_active %}Active{% else %}Disabled{% endif %}</td>
+      <td>{{ u.last_login|date:"Y-m-d H:i"|default:"never" }}</td>
+      <td><a href="{% url 'dashboard:user_edit' u.pk %}">Edit</a></td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

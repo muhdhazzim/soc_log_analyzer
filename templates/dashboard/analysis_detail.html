@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Analysis report #{{ sub.pk }}{% endblock %}
+{% block content %}
+<p class="no-print"><a href="{% url 'dashboard:analysis_list' %}">&laquo; Analysis summary</a></p>
+
+<div class="print-only print-banner">
+  <h1>Web-Based Security Log Analyzer Dashboard</h1>
+  <p>Security Analysis Report #{{ sub.pk }} &mdash; Generated {{ generated_at|date:"Y-m-d H:i:s" }} by {{ user.get_username }} ({{ user.employee_id }})</p>
+</div>
+
+<div class="report-header">
+  <h2>Analysis report #{{ sub.pk }}</h2>
+  <button type="button" class="btn-print no-print" onclick="window.print()">Print Report</button>
+</div>
+
+<section class="card">
+  <h3>Submission overview</h3>
+  <table class="kv">
+    <tr><th>Analyst</th><td>{{ sub.user.username }} ({{ sub.employee_id }})</td></tr>
+    <tr><th>Shift</th><td>{{ sub.shift_code }} {{ sub.shift_date|date:"Y-m-d" }}</td></tr>
+    <tr><th>File</th><td>{{ sub.original_filename }} ({{ sub.file_size }} bytes), submitted {{ sub.submitted_at|date:"Y-m-d H:i:s" }}</td></tr>
+    <tr><th>Total entries</th><td>{{ sub.entry_count }} valid of {{ sub.total_lines }} lines</td></tr>
+    <tr><th>Malformed entries</th><td>{{ sub.malformed_count }}</td></tr>
+    <tr><th>Findings</th><td>{{ total_findings }} on {{ flagged_lines }} flagged line(s)</td></tr>
+  </table>
+</section>
+
+<section class="card">
+  <h3>Validation result</h3>
+  {% if sub.accepted %}
+    <p><strong>Accepted.</strong> Passed all three checks:</p>
+    <ul>{% for c in checks %}<li>{{ c }}</li>{% endfor %}</ul>
+  {% else %}
+    <p><strong>Rejected.</strong></p>
+    <ul>{% for r in rejection_lines %}<li>{{ r }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+{% if sub.accepted %}
+<section class="card">
+  <h3>Hash status (hash-based integrity verification)</h3>
+  <p>Status: <strong class="{% if sub.integrity_status == 'mismatch' %}bad{% endif %}">{{ sub.get_integrity_status_display }}</strong>
+     {% if sub.last_verified_at %}(last checked {{ sub.last_verified_at|date:"Y-m-d H:i:s" }}){% endif %}</p>
+  <p>SHA-256: <code class="hash-code">{{ sub.sha256 }}</code></p>
+  <form method="post" action="{% url 'logs:verify' sub.pk %}" class="no-print">{% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard:analysis_detail' sub.pk %}">
+    <button type="submit">Verify integrity</button></form>
+</section>
+
+<section class="card">
+  <h3>By severity</h3>
+  <table><tr>{% for s, n in severity_rows %}<th>{{ s }}</th>{% endfor %}</tr>
+         <tr>{% for s, n in severity_rows %}<td>{{ n }}</td>{% endfor %}</tr></table>
+  <h3>By OWASP category</h3>
+  <table>{% for name, n in category_rows %}<tr><td>{{ name }}</td><td>{{ n }}</td></tr>{% endfor %}</table>
+  <h3>By rule</h3>
+  <table>{% for r in rule_rows %}<tr><td>{{ r.rule_id }}</td><td>{{ r.n }}</td></tr>
+         {% empty %}<tr><td>No findings.</td></tr>{% endfor %}</table>
+  <p class="no-print"><a href="{% url 'dashboard:entries' %}?q=">View flagged entries</a></p>
+</section>
+
+<section class="card report-findings-card">
+  <h3>Detailed findings summary ({{ total_findings }})</h3>
+  {% if findings %}
+  <table class="findings-report">
+    <thead>
+      <tr>
+        <th>Line</th>
+        <th>Time</th>
+        <th>IP</th>
+        <th>OWASP</th>
+        <th>Rule</th>
+        <th>Severity</th>
+        <th>Evidence &amp; Recommendation</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in findings %}
+      <tr>
+        <td>{{ f.line_number }}</td>
+        <td>{{ f.timestamp|date:"Y-m-d H:i:s"|default:"-" }}</td>
+        <td>{{ f.ip|default:"-" }}</td>
+        <td>{{ f.owasp_category }}</td>
+        <td>{{ f.rule_id }}</td>
+        <td><span class="sev sev-{{ f.severity|lower }}">{{ f.severity }}</span></td>
+        <td class="evidence">
+          <code>{{ f.evidence }}</code>
+          {% if f.recommendation %}<div class="rec-note"><strong>Fix:</strong> {{ f.recommendation }}</div>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No threats detected in this submission.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

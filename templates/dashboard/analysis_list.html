@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Analysis Summary{% endblock %}
+{% block content %}
+<h2>Analysis summary</h2>
+<table>
+  <tr><th>#</th><th>Submitted</th><th>Analyst</th><th>Shift</th><th>File</th><th>Result</th><th>Entries</th><th>Malformed</th><th>Findings</th><th>Integrity</th><th></th></tr>
+  {% for s in page %}
+  <tr><td>{{ s.pk }}</td><td>{{ s.submitted_at|date:"Y-m-d H:i" }}</td><td>{{ s.user.username }}</td>
+      <td>{{ s.shift_code }} {{ s.shift_date|date:"Y-m-d" }}</td><td>{{ s.original_filename }}</td>
+      <td>{% if s.accepted %}Accepted{% else %}Rejected{% endif %}</td>
+      <td>{{ s.entry_count }}</td><td>{{ s.malformed_count }}</td><td>{{ s.finding_total }}</td>
+      <td>{% if s.accepted %}{{ s.get_integrity_status_display }}{% else %}-{% endif %}</td>
+      <td><a href="{% url 'dashboard:analysis_detail' s.pk %}">Report</a></td></tr>
+  {% empty %}<tr><td colspan="11">No submissions.</td></tr>{% endfor %}
+</table>
+{% include "dashboard/_pager.html" with querystring="" %}
+{% endblock %}

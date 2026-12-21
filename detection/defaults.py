@@ -1,0 +1,93 @@
+"""Default rules, thresholds, explanations and recommendations (seeded by `manage.py seed_rules`)."""
+
+# Authentication endpoints. Shared by A07 (what to count) and A01 (what to EXCLUDE from the
+# 403 rule) so that every 401/403 is evaluated under exactly one of the two categories.
+AUTH_ENDPOINT_PATTERN = r"^/(login|signin|admin/login|wp-login\.php)/?$"
+
+DEFAULT_RULES = [
+    # ---- A01 Broken Access Control -------------------------------------------------------
+    dict(rule_id="A01-PATH-TRAVERSAL", category="A01", severity="High", name="Path traversal",
+         pattern=r"(\.\./|\.\.\\|%2e%2e|\.\.%2f|\.\.%5c)",
+         why_it_matters="Path traversal lets an attacker read files outside the web root.",
+         recommendation="Normalise and validate file paths server-side, reject '..' sequences and "
+                        "run the web server with least privilege."),
+    dict(rule_id="A01-FORCED-BROWSING", category="A01", severity="High", name="Forced browsing of restricted paths",
+         pattern=r"^/(admin|config|\.git|backup)(?=[/.?]|$)",
+         why_it_matters="Requests for restricted paths show someone guessing hidden or privileged content.",
+         recommendation="Enforce authentication and authorisation on every restricted path and "
+                        "remove backups and repositories from the web root."),
+    dict(rule_id="A01-FORBIDDEN-403", category="A01", severity="High", name="403 on a non-authentication path",
+         pattern="",
+         why_it_matters="A forbidden response shows an attempt to reach a resource the user may not access.",
+         recommendation="Review access-control rules for the path and investigate the source IP."),
+    dict(rule_id="A01-ID-ENUMERATION", category="A01", severity="High", name="Numeric ID enumeration",
+         pattern="", threshold=20, window_minutes=5,
+         why_it_matters="Walking through sequential IDs can expose other users' records (IDOR).",
+         recommendation="Check object-level authorisation on every ID lookup, use unguessable identifiers "
+                        "and rate-limit the endpoint."),
+    # ---- A02 Security Misconfiguration ---------------------------------------------------
+    dict(rule_id="A02-EXPOSED-FILES", category="A02", severity="Medium", name="Exposed configuration, debug or default file",
+         pattern=r"(?:^|/)(?:\.env|phpinfo\.php|server-status|\.git/config|web\.config|actuator|\.htpasswd)(?=[/.?]|$)",
+         why_it_matters="Configuration and debug files often contain credentials and internal details.",
+         recommendation="Remove or block these files and endpoints from public access and disable debug features."),
+    dict(rule_id="A02-DIR-LISTING", category="A02", severity="Medium", name="Directory listing probe",
+         pattern=r"\?[CO]=[NMSDA](?:[;&][CO]=[AD])?",
+         why_it_matters="Directory listings reveal file names and structure to attackers.",
+         recommendation="Disable automatic directory indexing (for example 'Options -Indexes')."),
+    dict(rule_id="A02-SCANNER-UA", category="A02", severity="Medium", name="Scanner user agent",
+         pattern=r"(sqlmap|nikto|nmap|masscan|acunetix|nessus|openvas|dirbuster|gobuster|wfuzz|zgrab|wpscan|nuclei|burpsuite|havij)",
+         why_it_matters="Automated scanners are used to find misconfigurations and vulnerabilities.",
+         recommendation="Block or rate-limit the source and confirm the system is hardened against the scan."),
+    # ---- A05 Injection -------------------------------------------------------------------
+    dict(rule_id="A05-SQLI", category="A05", severity="Critical", name="SQL injection",
+         pattern=r"(?:union(?:\s|/\*.*?\*/)+(?:all\s+)?select|\bor\b\s+['\"]?1['\"]?\s*=\s*['\"]?1|\bsleep\s*\(|information_schema|benchmark\s*\(|;\s*drop\s+table)",
+         why_it_matters="SQL injection can expose or modify the whole database.",
+         recommendation="Use parameterised queries or an ORM, validate input and run the database account with least privilege."),
+    dict(rule_id="A05-XSS", category="A05", severity="High", name="Cross-site scripting",
+         pattern=r"(<\s*script|\bonerror\s*=|javascript\s*:)",
+         why_it_matters="XSS lets attackers run script in other users' browsers.",
+         recommendation="Encode output by context, validate input and set a Content-Security-Policy."),
+    dict(rule_id="A05-CMD-INJECTION", category="A05", severity="Critical", name="Command injection",
+         pattern=r"(?:;|\|\||\||&&)\s*(?:cat|ls|whoami|uname|wget|curl|nc|bash|sh|ping)\b(?!=)",
+         why_it_matters="Command injection can give an attacker control of the server.",
+         recommendation="Never pass user input to a shell, use safe APIs and allow-list arguments."),
+    dict(rule_id="A05-LFI-RFI", category="A05", severity="High", name="Local/remote file inclusion",
+         pattern=r"(?:/etc/(?:passwd|shadow)|/proc/self/|boot\.ini|win\.ini|php://|file://|expect://|data://|[?&][^=&]+=(?:https?|ftp)://)",
+         why_it_matters="File inclusion can leak local files or run attacker-supplied code.",
+         recommendation="Do not build file paths from user input, use allow-lists and disable remote includes."),
+    # ---- A07 Authentication Failures -----------------------------------------------------
+    dict(rule_id="A07-AUTH-FAILURES", category="A07", severity="High", name="Repeated authentication failures",
+         pattern=AUTH_ENDPOINT_PATTERN, threshold=5, window_minutes=5,
+         why_it_matters="Repeated failures from one IP indicate brute-force or credential stuffing.",
+         recommendation="Enforce account lockout or rate limiting, add MFA and block or monitor the source IP."),
+    # ---- A09 Logging and Alerting Failures -----------------------------------------------
+    dict(rule_id="A09-LOG-GAP", category="A09", severity="Medium", name="Gap in log coverage",
+         pattern="", threshold=30,
+         why_it_matters="Periods with no log entries can hide attacks or indicate logging failure.",
+         recommendation="Check log shipping and the web server, and confirm no logs were removed."),
+    dict(rule_id="A09-LOW-COVERAGE", category="A09", severity="Medium", name="Low shift coverage",
+         pattern="", threshold=80,
+         why_it_matters="A file covering much less than the shift cannot support a full review.",
+         recommendation="Upload the complete shift log and investigate why entries are missing."),
+    dict(rule_id="A09-MISSING-FIELDS", category="A09", severity="Medium", name="Entries missing timestamp, IP or status",
+         pattern="",
+         why_it_matters="Incomplete entries reduce the value of the audit trail.",
+         recommendation="Fix the log format or collector so every entry records time, client IP and status."),
+    # ---- A10 Mishandling of Exceptional Conditions ---------------------------------------
+    dict(rule_id="A10-5XX-BURST", category="A10", severity="Medium", name="Burst of 5xx errors",
+         pattern="", threshold=10, window_minutes=5,
+         why_it_matters="Bursts of server errors show failures that may be triggered or exploited by attackers.",
+         recommendation="Investigate application errors, handle exceptions safely and add alerting."),
+    dict(rule_id="A10-404-BURST", category="A10", severity="Medium", name="Burst of 404 errors from one IP",
+         pattern="", threshold=20, window_minutes=5,
+         why_it_matters="Many 404s from one IP is typical of probing for hidden content.",
+         recommendation="Rate-limit or block the source and review what it was looking for."),
+    dict(rule_id="A10-LONG-URI", category="A10", severity="Medium", name="Very long URI",
+         pattern="", threshold=2000,
+         why_it_matters="Very long URIs are used for buffer-overflow and parser-abuse attempts.",
+         recommendation="Limit request-line length at the web server and reject oversize requests."),
+    dict(rule_id="A10-MALFORMED-REQUEST", category="A10", severity="Medium", name="Malformed or invalid request",
+         pattern="",
+         why_it_matters="Malformed requests can probe how the server handles unexpected input.",
+         recommendation="Make sure the server and application reject invalid requests safely and log them."),
+]

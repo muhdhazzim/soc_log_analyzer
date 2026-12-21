@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Upload status{% endblock %}
+{% block content %}
+<h2>Shift submission status</h2>
+{% for s in shifts %}
+<section class="card">
+  <h3>{{ s.name }} shift &mdash; {{ s.shift_date|date:"Y-m-d" }}
+    <span class="tag {{ s.state }}">{% if s.is_open %}Open{% else %}Locked{% endif %}</span></h3>
+  <p>Shift: {{ s.start|date:"Y-m-d H:i" }} &rarr; {{ s.end|date:"Y-m-d H:i" }}<br>
+     Upload deadline: {{ s.effective_deadline|date:"Y-m-d H:i" }}
+     {% if s.extension %}(extended){% endif %}</p>
+  {% if s.is_open %}
+    <p>Time left: <strong class="countdown" data-seconds="{{ s.seconds_remaining }}">{{ s.seconds_remaining }}s</strong></p>
+    <form method="post" enctype="multipart/form-data"
+          action="{% url 'logs:submit' s.code s.shift_date|date:'Y-m-d' %}">{% csrf_token %}
+      <label>Log file (.txt, .log or .csv, max 10 MB)
+        <input type="file" name="logfile" accept=".txt,.log,.csv" required></label>
+      <button type="submit">Upload for {{ s.name }} shift</button>
+    </form>
+    <p class="muted">Checks run before acceptance: format and size, timestamp validity, integrity.</p>
+  {% else %}
+    <p class="alert error">Uploading is locked: the deadline has passed.</p>
+    {% if s.pending_request %}
+      <p>Extension request status: <strong>Pending</strong></p>
+    {% else %}
+      <form method="post" action="{% url 'shifts:request_extension' s.code s.shift_date|date:'Y-m-d' %}">{% csrf_token %}
+        <label>Reason for extension {{ form.reason }}</label>
+        <button type="submit">Request extension</button>
+      </form>
+    {% endif %}
+  {% endif %}
+</section>
+{% endfor %}
+
+<h3>Submission history</h3>
+<table>
+  <tr><th>Submitted</th><th>Shift</th><th>File</th><th>Result</th><th>Entries</th><th>Malformed</th>
+      <th>SHA-256</th><th>Integrity</th><th></th></tr>
+  {% for h in history %}
+  <tr><td>{{ h.submitted_at|date:"Y-m-d H:i" }}</td><td>{{ h.shift_code }} {{ h.shift_date|date:"Y-m-d" }}</td>
+      <td>{{ h.original_filename }}</td>
+      <td>{% if h.accepted %}Accepted{% else %}Rejected<br><small>{{ h.rejection_reason|linebreaksbr }}</small>{% endif %}</td>
+      <td>{{ h.entry_count }}</td><td>{{ h.malformed_count }}</td>
+      <td><code>{{ h.sha256|slice:":12" }}</code></td>
+      <td>{% if h.accepted %}{{ h.get_integrity_status_display }}{% endif %}</td>
+      <td>{% if h.accepted %}
+        <form method="post" action="{% url 'logs:verify' h.pk %}" class="inline">{% csrf_token %}
+          <button type="submit">Verify integrity</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="9">No submissions yet.</td></tr>{% endfor %}
+</table>
+<p class="muted">Integrity verification is hash-based (SHA-256 of employee ID + file content + submission time). It is not a digital signature.</p>
+
+<h3>My extension requests</h3>
+<table>
+  <tr><th>Requested</th><th>Shift</th><th>Reason</th><th>Status</th><th>Open until</th></tr>
+  {% for r in my_requests %}
+  <tr><td>{{ r.created_at|date:"Y-m-d H:i" }}</td><td>{{ r.shift_code }} {{ r.shift_date|date:"Y-m-d" }}</td>
+      <td>{{ r.reason }}</td><td>{{ r.get_status_display }}</td><td>{{ r.expires_at|date:"Y-m-d H:i"|default:"-" }}</td></tr>
+  {% empty %}<tr><td colspan="5">No requests.</td></tr>{% endfor %}
+</table>
+<script src="{% static 'js/countdown.js' %}"></script>
+{% endblock %}

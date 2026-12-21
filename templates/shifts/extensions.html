@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Extension requests{% endblock %}
+{% block content %}
+<h2>Extension requests</h2>
+<h3>Pending</h3>
+<table>
+  <tr><th>Requested</th><th>Analyst</th><th>Shift</th><th>Reason</th><th>Decision</th></tr>
+  {% for r in pending %}
+  <tr><td>{{ r.created_at|date:"Y-m-d H:i" }}</td><td>{{ r.user.username }} ({{ r.user.employee_id }})</td>
+      <td>{{ r.shift_code }} {{ r.shift_date|date:"Y-m-d" }}</td><td>{{ r.reason }}</td>
+      <td>
+        <form method="post" action="{% url 'shifts:extension_decide' r.pk %}" class="inline">{% csrf_token %}
+          <button name="decision" value="approve">Approve</button>
+          <button name="decision" value="reject">Reject</button>
+        </form>
+      </td></tr>
+  {% empty %}<tr><td colspan="5">No pending requests.</td></tr>{% endfor %}
+</table>
+<h3>History</h3>
+<table>
+  <tr><th>Analyst</th><th>Shift</th><th>Status</th><th>Decided by</th><th>Decided at</th><th>Open until</th></tr>
+  {% for r in history %}
+  <tr><td>{{ r.user.username }}</td><td>{{ r.shift_code }} {{ r.shift_date|date:"Y-m-d" }}</td>
+      <td>{{ r.get_status_display }}</td><td>{{ r.decided_by.username }}</td>
+      <td>{{ r.decided_at|date:"Y-m-d H:i" }}</td><td>{{ r.expires_at|date:"Y-m-d H:i"|default:"-" }}</td></tr>
+  {% empty %}<tr><td colspan="6">No history.</td></tr>{% endfor %}
+</table>
+{% endblock %}

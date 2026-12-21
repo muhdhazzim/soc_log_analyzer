@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Threat details{% endblock %}
+{% block content %}
+<p><a href="{% url 'dashboard:entries' %}">&laquo; Log entries</a></p>
+<h2>Threat details</h2>
+<section class="card">
+  <table class="kv">
+    <tr><th>Severity</th><td><span class="sev sev-{{ f.severity|lower }}">{{ f.severity }}</span></td></tr>
+    <tr><th>OWASP Top Ten 2025</th><td>{{ f.category_name }}</td></tr>
+    <tr><th>Rule matched</th><td>{{ f.rule_id }}{% if rule %} &mdash; {{ rule.name }}{% endif %}</td></tr>
+    <tr><th>Source IP</th><td>{{ f.ip|default:"-" }}</td></tr>
+    <tr><th>Timestamp</th><td>{{ f.timestamp|date:"Y-m-d H:i:s"|default:"-" }}</td></tr>
+    <tr><th>Submission</th><td><a href="{% url 'dashboard:analysis_detail' f.submission_id %}">#{{ f.submission_id }}</a>
+        ({{ f.submission.shift_code }} shift {{ f.submission.shift_date|date:"Y-m-d" }}), line {{ f.line_number }}</td></tr>
+  </table>
+</section>
+<section class="card">
+  <h3>Raw log entry (escaped, shown as text only)</h3>
+  <pre class="raw">{{ raw }}</pre>
+  <h3>Evidence</h3>
+  <pre class="raw">{{ f.evidence }}</pre>
+</section>
+<section class="card">
+  <h3>Why it matters</h3>
+  <p>{{ rule.why_it_matters|default:"See the OWASP category description." }}</p>
+  <h3>Recommended fix</h3>
+  <p>{{ f.recommendation|default:"-" }}</p>
+</section>
+{% endblock %}

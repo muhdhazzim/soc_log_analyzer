@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Alert configuration{% endblock %}
+{% block content %}
+<h2>Alert configuration</h2>
+<p>Analysts and administrators receive an in-app alert when a submission contains findings at or above this severity.</p>
+<form method="post" class="stack">{% csrf_token %}
+  <label>{{ form.min_severity.label }} {{ form.min_severity }}</label>
+  <button type="submit">Save</button>
+</form>
+{% endblock %}

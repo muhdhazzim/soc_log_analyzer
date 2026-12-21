@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block auth %}
+<h2>Sign in</h2>
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+<form method="post" autocomplete="off">{% csrf_token %}
+  <label>Username {{ form.username }}</label>
+  <label>Password {{ form.password }}</label>
+  <button type="submit">Continue</button>
+</form>
+{% endblock %}
